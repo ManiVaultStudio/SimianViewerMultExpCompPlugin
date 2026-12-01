@@ -1,262 +1,157 @@
 #include "SimianViewerMultExpCompPlugin.h"
 
-#include "PointData/PointData.h"
-#include "event/Event.h"
-#include "ColorData/ColorData.h"
-
+#include <ClusterData/ClusterData.h>
+#include <PointData/PointData.h>
+#include <QHBoxLayout>
+#include <QString>
+#include <QVBoxLayout>
+#include <QWidget>
 #include <actions/PluginTriggerAction.h>
+#include <event/Event.h>
 
-#include <QtCore>
-#include <QtDebug>
-#include <QWebEngineView>
-#include<ios>
-#include <iostream>
-#include <fstream>
-#include <string>
+#include <cstdint>
 #include <vector>
-#include <sstream>
-
-Q_PLUGIN_METADATA(IID "nl.tudelft.SimianViewerMultExpCompPlugin")
 
 using namespace mv;
-using namespace mv::util;
-// =============================================================================
-// View
-// =============================================================================
 
-SimianViewerMultExpCompPlugin::SimianViewerMultExpCompPlugin(const PluginFactory* factory) :
-	ViewPlugin(factory),
-	_SimianViewerMultExpComp_viewer(),
-	_SimianViewerMultExpCompOptionsAction(*this, _core)
+SimianViewerMultExpCompPlugin::SimianViewerMultExpCompPlugin(const mv::plugin::PluginFactory* factory)
+	: mv::plugin::ViewPlugin(factory), _optionsAction(*this, _core)
 {
 	setSerializationName("SimianViewerMultExpComp");
-
 }
 
-SimianViewerMultExpCompPlugin::~SimianViewerMultExpCompPlugin()
-{
-}
+SimianViewerMultExpCompPlugin::~SimianViewerMultExpCompPlugin() = default;
 
 void SimianViewerMultExpCompPlugin::init()
 {
-	connect(&_SimianViewerMultExpComp_viewer, &SimianViewerMultExpCompWidget::widgetInitialized, &_SimianViewerMultExpCompOptionsAction, &SimianViewerMultExpCompOptionsAction::initLoader);
-	_SimianViewerMultExpComp_viewer.setPage(":/SimianViewerMultExpComp/SimianViewerMultExpComp_viewer/SimianViewerMultExpComp_viewer.html", "qrc:/SimianViewerMultExpComp/SimianViewerMultExpComp_viewer/");
-	_SimianViewerMultExpComp_viewer.setContentsMargins(0, 0, 0, 0);
-	_SimianViewerMultExpComp_viewer.layout()->setContentsMargins(0, 0, 0, 0);
-	//_SimianViewerMultExpCompOptionsAction = new SimianViewerMultExpCompOptionsAction(*this, _core);
-	connect(&_SimianViewerMultExpComp_viewer, &SimianViewerMultExpCompWidget::passSelectionSpecies1ToQt, this, &SimianViewerMultExpCompPlugin::publishSelectionSpecies1);
+	connect(&_viewer, &SimianViewerMultExpCompWidget::widgetInitialized, &_optionsAction,
+			&SimianViewerMultExpCompOptionsAction::initLoader);
 
-	connect(&_SimianViewerMultExpComp_viewer, &SimianViewerMultExpCompWidget::passSelectionSpecies2ToQt, this, &SimianViewerMultExpCompPlugin::publishSelectionSpecies2);
+	_viewer.setPage(":/SimianViewerMultExpComp/SimianViewerMultExpComp_viewer/SimianViewerMultExpComp_viewer.html",
+					"qrc:/SimianViewerMultExpComp/SimianViewerMultExpComp_viewer/");
+	_viewer.setContentsMargins(0, 0, 0, 0);
+	_viewer.layout()->setContentsMargins(0, 0, 0, 0);
 
-	connect(&_SimianViewerMultExpComp_viewer, &SimianViewerMultExpCompWidget::crossspeciesclusterSelection, this, &SimianViewerMultExpCompPlugin::clusterSelection);
+	connect(&_viewer, &SimianViewerMultExpCompWidget::passSelectionSpecies1ToQt, this,
+			&SimianViewerMultExpCompPlugin::publishSelectionSpecies1);
+	connect(&_viewer, &SimianViewerMultExpCompWidget::passSelectionSpecies2ToQt, this,
+			&SimianViewerMultExpCompPlugin::publishSelectionSpecies2);
+	connect(&_viewer, &SimianViewerMultExpCompWidget::crossspeciesclusterSelection, this,
+			&SimianViewerMultExpCompPlugin::clusterSelection);
 
-	_eventListener.addSupportedEventType(static_cast<std::uint32_t>(EventType::DatasetDataSelectionChanged));
-	_eventListener.registerDataEventByType(ClusterType, std::bind(&SimianViewerMultExpCompPlugin::onDataEvent, this, std::placeholders::_1));
+	auto* toolbar = new QWidget();
+	auto* toolbarLayout = new QHBoxLayout(toolbar);
+	toolbarLayout->setContentsMargins(0, 0, 0, 0);
+	toolbarLayout->setSpacing(0);
+	toolbar->setAutoFillBackground(true);
+	toolbarLayout->addWidget(&_optionsAction.getRadioButtonforAllSpeciesGeneExpression());
+	toolbarLayout->addWidget(&_optionsAction.getRadioButtonforHumandifferentialExpression());
+	toolbarLayout->addStretch(0);
 
-	auto topToolbarWidget = new QWidget();
-	auto topToolbarLayout = new QHBoxLayout();
-	topToolbarLayout->setContentsMargins(0, 0, 0, 0);
-	topToolbarLayout->setSpacing(0);
-
-	auto ClusterDataset1SelectionWidget = _SimianViewerMultExpCompOptionsAction.getdeStatsDataset1SelectionAction().createCollapsedWidget(&getWidget());
-	//ClusterDataset1SelectionWidget->setMaximumWidth(280);
-	//topToolbarLayout->addWidget(ClusterDataset1SelectionWidget);
-	//auto humancompTempWidget = _SimianViewerMultExpCompOptionsAction.getHumancomparisonAction().createWidget(&getWidget());
-	//humancompTempWidget->setFixedWidth(270);
-	//topToolbarLayout->addWidget(humancompTempWidget);
-	topToolbarLayout->addWidget(&_SimianViewerMultExpCompOptionsAction.getRadioButtonforAllSpeciesGeneExpression());
-	topToolbarLayout->addWidget(&_SimianViewerMultExpCompOptionsAction.getRadioButtonforHumandifferentialExpression());
-	//topToolbarLayout->addSpacing(10);
-	//topToolbarLayout->addWidget(_SimianViewerMultExpCompOptionsAction.getHumancomparisonAbsoluteValuesAction().createWidget(&getWidget()));
-	//auto ClusterDataset2SelectionWidget = _SimianViewerMultExpCompOptionsAction.getdeStatsDataset2SelectionAction().createCollapsedWidget(&getWidget());
-	////ClusterDataset2SelectionWidget->setMaximumWidth(280);
-	//topToolbarLayout->addWidget(ClusterDataset2SelectionWidget);
-
-	//topToolbarLayout->addWidget(_SimianViewerMultExpCompOptionsAction.getScreenshotAction().createWidget(&getWidget()));
-	//topToolbarLayout->addWidget(_SimianViewerMultExpCompOptionsAction.getHelpAction().createWidget(&getWidget()));
-
-	topToolbarLayout->addStretch(0);
-	topToolbarWidget->setAutoFillBackground(true);
-	topToolbarWidget->setLayout(topToolbarLayout);
-	auto layout = new QVBoxLayout();
+	auto* layout = new QVBoxLayout();
 	layout->setContentsMargins(0, 0, 0, 0);
 	layout->setSpacing(0);
-	layout->addWidget(topToolbarWidget);
-	layout->addWidget(&_SimianViewerMultExpComp_viewer, 1);
+	layout->addWidget(toolbar);
+	layout->addWidget(&_viewer, 1);
 	getWidget().setLayout(layout);
-
-
 }
 
-void SimianViewerMultExpCompPlugin::onDataEvent(mv::DatasetEvent* dataEvent)
+void SimianViewerMultExpCompPlugin::onDataEvent(mv::DatasetEvent*)
 {
-	if (dataEvent->getType() == mv::EventType::DatasetDataSelectionChanged)
-	{
-
-
-	}
+	// Retained for compatibility; selection changes are handled by the chart bridge.
 }
 
 void SimianViewerMultExpCompPlugin::publishSelectionSpecies1(std::string clusterName)
 {
-
-	//qDebug() << QString::fromStdString(selectedIDs);
-	//_SimianViewerMultExpCompOptionsAction.getCrossSpecies1HeatMapCellAction().setCurrentText("");
-	//_SimianViewerMultExpCompOptionsAction.getCrossSpecies1HeatMapCellAction().setCurrentText(QString::fromStdString(clusterName));
-	auto dataset = _SimianViewerMultExpCompOptionsAction.getdeStatsDataset1SelectAction().getCurrentDataset();
-	const auto candidateDataset = mv::data().getDataset<Clusters>(dataset.getDatasetId());
+	const auto dataset = _optionsAction.getdeStatsDataset1SelectAction().getCurrentDataset();
+	const auto clusters = mv::data().getDataset<Clusters>(dataset.getDatasetId());
 	std::vector<std::uint32_t> selectedIndices;
-	for (const auto& cluster : candidateDataset->getClusters())
+
+	for (const auto& cluster : clusters->getClusters())
 	{
 		if (cluster.getName() == QString::fromStdString(clusterName))
 		{
 			for (const auto& index : cluster.getIndices())
-			{
 				selectedIndices.push_back(index);
-			}
 		}
-
 	}
 
-	candidateDataset->getParent()->setSelectionIndices(selectedIndices);
-
-
-	events().notifyDatasetDataSelectionChanged(candidateDataset->getParent());
-
+	clusters->getParent()->setSelectionIndices(selectedIndices);
+	events().notifyDatasetDataSelectionChanged(clusters->getParent());
 }
 
 void SimianViewerMultExpCompPlugin::clusterSelection(std::string clusterName)
 {
-	_SimianViewerMultExpCompOptionsAction.getSelectedCrossspeciesclusterFlag() = false;
-	if (clusterName == "")
-	{
-		QString::fromStdString(clusterName);
-		_SimianViewerMultExpCompOptionsAction.getSelectedCrossspeciescluster().setString("");
-	}
-	else
-	{
-		//qDebug() << QString::fromStdString(clusterName);
-		_SimianViewerMultExpCompOptionsAction.getSelectedCrossspeciescluster().setString(QString::fromStdString(clusterName));
-	}
-
-
+	_optionsAction.getSelectedCrossspeciesclusterFlag() = false;
+	_optionsAction.getSelectedCrossspeciescluster().setString(QString::fromStdString(clusterName));
 }
-
 
 void SimianViewerMultExpCompPlugin::publishSelectionSpecies2(std::string clusterName)
 {
-
-	//qDebug() << QString::fromStdString(selectedIDs);
-	//_SimianViewerMultExpCompOptionsAction.getCrossSpecies2HeatMapCellAction().setCurrentText("");
-	//_SimianViewerMultExpCompOptionsAction.getCrossSpecies2HeatMapCellAction().setCurrentText(QString::fromStdString(clusterName));
-	auto dataset = _SimianViewerMultExpCompOptionsAction.getdeStatsDataset2SelectAction().getCurrentDataset();
-	const auto candidateDataset = mv::data().getDataset<Clusters>(dataset.getDatasetId());
+	const auto dataset = _optionsAction.getdeStatsDataset2SelectAction().getCurrentDataset();
+	const auto clusters = mv::data().getDataset<Clusters>(dataset.getDatasetId());
 	std::vector<std::uint32_t> selectedIndices;
-	for (const auto& cluster : candidateDataset->getClusters())
+
+	for (const auto& cluster : clusters->getClusters())
 	{
 		if (cluster.getName() == QString::fromStdString(clusterName))
 		{
 			for (const auto& index : cluster.getIndices())
-			{
 				selectedIndices.push_back(index);
-			}
 		}
-
 	}
 
-	candidateDataset->getParent()->setSelectionIndices(selectedIndices);
-
-
-	events().notifyDatasetDataSelectionChanged(candidateDataset->getParent());
-
+	clusters->getParent()->setSelectionIndices(selectedIndices);
+	events().notifyDatasetDataSelectionChanged(clusters->getParent());
 }
 
 void SimianViewerMultExpCompPlugin::fromVariantMap(const QVariantMap& variantMap)
 {
-	ViewPlugin::fromVariantMap(variantMap);
-
-	_SimianViewerMultExpCompOptionsAction.fromParentVariantMap(variantMap);
+	mv::plugin::ViewPlugin::fromVariantMap(variantMap);
+	_optionsAction.fromParentVariantMap(variantMap);
 }
 
 QVariantMap SimianViewerMultExpCompPlugin::toVariantMap() const
 {
-	QVariantMap variantMap = ViewPlugin::toVariantMap();
-
-	_SimianViewerMultExpCompOptionsAction.insertIntoVariantMap(variantMap);
-
+	auto variantMap = mv::plugin::ViewPlugin::toVariantMap();
+	_optionsAction.insertIntoVariantMap(variantMap);
 	return variantMap;
 }
-//const auto showHelpbox = []() -> void
-//{
-//	qDebug() << "Population pyramid viewer plugin help requested...";
-//	QMessageBox msgBox;
-//	msgBox.setTextFormat(Qt::RichText); // this does the magic trick and allows you to click the link
-//	msgBox.setText("<div>Population pyramid viewer</div>");
-//	//msgBox.setIcon(yourIcon);
-//	msgBox.exec();
-//};
-
-//SimianViewerMultExpCompPluginFactory::SimianViewerMultExpCompPluginFactory() :
-//	ViewPluginFactory()
-//{
-//	connect(&getTriggerHelpAction(), &TriggerAction::triggered, this, [this]() -> void {
-//		// Do your stuff here
-//
-//		showHelpbox();
-//
-//		});
-//}
-
-// =============================================================================
-// Factory
-// =============================================================================
-
 
 SimianViewerMultExpCompPluginFactory::SimianViewerMultExpCompPluginFactory()
 {
 	setIconByName("chart-bar");
 }
 
-ViewPlugin* SimianViewerMultExpCompPluginFactory::produce()
+mv::plugin::ViewPlugin* SimianViewerMultExpCompPluginFactory::produce()
 {
 	return new SimianViewerMultExpCompPlugin(this);
 }
 
 mv::DataTypes SimianViewerMultExpCompPluginFactory::supportedDataTypes() const
 {
-	DataTypes supportedTypes;
-	return supportedTypes;
+	return {};
 }
 
-
-mv::gui::PluginTriggerActions SimianViewerMultExpCompPluginFactory::getPluginTriggerActions(const mv::Datasets& datasets) const
+mv::gui::PluginTriggerActions SimianViewerMultExpCompPluginFactory::getPluginTriggerActions(
+	const mv::Datasets& datasets) const
 {
-	PluginTriggerActions pluginTriggerActions;
+	mv::gui::PluginTriggerActions actions;
+	if (!mv::plugin::PluginFactory::areAllDatasetsOfTheSameType(datasets, PointType) || datasets.count() == 0 ||
+		datasets.first()->getDataType() != PointType)
+		return actions;
 
-	const auto getInstance = [this]() -> SimianViewerMultExpCompPlugin* {
-		return dynamic_cast<SimianViewerMultExpCompPlugin*>(plugins().requestViewPlugin(getKind()));
-	};
+	const auto getInstance = [this]() -> SimianViewerMultExpCompPlugin*
+	{ return dynamic_cast<SimianViewerMultExpCompPlugin*>(plugins().requestViewPlugin(getKind())); };
 
-	const auto numberOfDatasets = datasets.count();
+	actions << new mv::gui::PluginTriggerAction(
+		const_cast<SimianViewerMultExpCompPluginFactory*>(this), this, "SimianViewerMultExpComp viewer",
+		"Load dataset in SimianViewerMultExpComp viewer", mv::util::StyledIcon("chart-bar"),
+		[getInstance, datasets](mv::gui::PluginTriggerAction&)
+		{
+			for (auto dataset : datasets)
+				getInstance()->loadData(Datasets({dataset}));
+		});
 
-	if (PluginFactory::areAllDatasetsOfTheSameType(datasets, PointType)) {
-		if (numberOfDatasets >= 1) {
-			if (datasets.first()->getDataType() == PointType) {
-				auto pluginTriggerAction = new PluginTriggerAction(const_cast<SimianViewerMultExpCompPluginFactory*>(this), this, "SimianViewerMultExpComp viewer", "Load dataset in SimianViewerMultExpComp viewer", StyledIcon("chart-bar"), [this, getInstance, datasets](PluginTriggerAction& pluginTriggerAction) -> void {
-					for (auto dataset : datasets)
-						getInstance()->loadData(Datasets({ dataset }));
-					});
-
-				pluginTriggerActions << pluginTriggerAction;
-			}
-		}
-	}
-
-	return pluginTriggerActions;
+	return actions;
 }
-
-
-//bool SimianViewerMultExpCompPluginFactory::hasHelp()
-//{
-//	return true;
-//}

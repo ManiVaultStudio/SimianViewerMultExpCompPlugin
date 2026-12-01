@@ -1,55 +1,36 @@
 #include "SimianViewerMultExpCompWidget.h"
-#include "PointData/PointData.h"
-#include "ClusterData/ClusterData.h"
-#include "util/FileUtil.h"
-#include <fstream>
 #include <string>
-#include <iostream>
-#include <QVBoxLayout>
-#include <chrono>
-#include <cassert>
 
-SimianViewerMultExpCompCommunicationObject::SimianViewerMultExpCompCommunicationObject(SimianViewerMultExpCompWidget* parent)
-	:
-	_parent(parent)
+SimianViewerMultExpCompCommunicationObject::SimianViewerMultExpCompCommunicationObject(
+	SimianViewerMultExpCompWidget* parent)
+	: _parent(parent)
 {
-
 }
-
-
-
 void SimianViewerMultExpCompCommunicationObject::js_passSelectionSpecies1ToQt(QString data)
 {
-	//qDebug() << "\nReceived from Javascript to QT\n";
 	_parent->js_passSelectionSpecies1ToQt(data.toStdString());
 }
 
-
 void SimianViewerMultExpCompCommunicationObject::js_passSelectionSpecies2ToQt(QString data)
 {
-	//qDebug() << "\nReceived from Javascript to QT\n";
 	_parent->js_passSelectionSpecies2ToQt(data.toStdString());
 }
 
 void SimianViewerMultExpCompCommunicationObject::js_crossspeciesclusterSelection(QString data)
 {
-	//qDebug() << "\nReceived from Javascript to QT\n";
 	_parent->js_crossspeciesclusterSelection(data.toStdString());
 }
 
-SimianViewerMultExpCompWidget::SimianViewerMultExpCompWidget() :
-	loaded(false)
+SimianViewerMultExpCompWidget::SimianViewerMultExpCompWidget() : loaded(false)
 {
 	Q_INIT_RESOURCE(SimianViewerMultExpComp_viewer_resources);
 	_communicationObject = new SimianViewerMultExpCompCommunicationObject(this);
+	_communicationObject->setParent(this);
 	init(_communicationObject);
 	setMinimumHeight(140);
 }
 
-SimianViewerMultExpCompWidget::~SimianViewerMultExpCompWidget()
-{
-
-}
+SimianViewerMultExpCompWidget::~SimianViewerMultExpCompWidget() = default;
 
 void SimianViewerMultExpCompWidget::setData(std::string visDataContent)
 {
@@ -79,12 +60,6 @@ void SimianViewerMultExpCompWidget::setSelectedCrossspeciescluster(QString visDa
 
 	emit _communicationObject->qt_setSelectedCrossspeciescluster(visDataContent);
 }
-//void SimianViewerMultExpCompWidget::setBarhighlight(QString Cluster)
-//{
-//
-//	emit _communicationObject->qt_setBarhighlight(Cluster);
-//}
-
 void SimianViewerMultExpCompWidget::js_passSelectionSpecies1ToQt(std::string selectedIDs)
 {
 	emit passSelectionSpecies1ToQt(selectedIDs);
@@ -104,7 +79,8 @@ void SimianViewerMultExpCompWidget::initWebPage()
 {
 	loaded = true;
 
-	for (QString option : dataOptionBuffer) {
+	for (const QString option : dataOptionBuffer)
+	{
 		emit _communicationObject->qt_addAvailableData(option);
 	}
 	dataOptionBuffer.clear();
@@ -119,5 +95,3 @@ void SimianViewerMultExpCompWidget::addDataOption(const QString option)
 	else
 		dataOptionBuffer.append(option);
 }
-
-

@@ -1,12 +1,9 @@
 from conans import ConanFile
-from conan.tools.cmake import CMakeDeps, CMake, CMakeToolchain
+from conan.tools.cmake import CMake, CMakeToolchain
 from conans.tools import save, load
-import os
 import pathlib
 import subprocess
 from rules_support import PluginBranchInfo
-from conans import tools
-import shutil
 
 class SimianViewerMultExpCompPluginConan(ConanFile):
     """Class to package SimianViewerMultExpCompPlugin plugin using conan
@@ -117,7 +114,6 @@ class SimianViewerMultExpCompPluginConan(ConanFile):
     def package(self):
         package_dir = pathlib.Path(self.build_folder, "package")
         relWithDebInfo_dir = package_dir / "RelWithDebInfo"
-        release_dir = package_dir / "Release"
         print("Packaging install dir: ", package_dir)
         subprocess.run(
             [

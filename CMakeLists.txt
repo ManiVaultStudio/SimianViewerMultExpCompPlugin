@@ -3,14 +3,13 @@ cmake_minimum_required(VERSION 3.22)
 option(MV_UNITY_BUILD "Combine target source files into batches for faster compilation" OFF)
 
 # -----------------------------------------------------------------------------
-# ChartLegendView Plugin
+# Simian multi-species expression comparison view plugin
 # -----------------------------------------------------------------------------
 project(SimianViewerMultExpCompPlugin)
 
 # -----------------------------------------------------------------------------
 # CMake Options
 # -----------------------------------------------------------------------------
-set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(CMAKE_AUTOMOC ON)
 
@@ -42,41 +41,37 @@ set(SOURCES
     src/SimianViewerMultExpCompWidget.cpp
 )
 
-set (RESOURCES
+set(RESOURCES
     res/SimianViewerMultExpComp_viewer_resources.qrc
 )
-set (Web
+set(WEB_FILES
     res/SimianViewerMultExpComp_viewer/SimianViewerMultExpComp_viewer.html
-	res/SimianViewerMultExpComp_viewer/SimianViewerMultExpComp_viewer.js
-	res/SimianViewerMultExpComp_viewer/SimianViewerMultExpComp_viewer.css
+    res/SimianViewerMultExpComp_viewer/SimianViewerMultExpComp_viewer.js
+    res/SimianViewerMultExpComp_viewer/SimianViewerMultExpComp_viewer.css
 )
 
-source_group( PluginFiles FILES ${SOURCES})
-source_group( ResourceFiles FILES ${RESOURCES})
-source_group( ResourceFiles\\generated FILES ${CMAKE_CURRENT_BINARY_DIR}/qrc_SimianViewerMultExpComp_viewer_resources.cpp)
-source_group( WebFiles FILES ${Web})
+source_group(PluginFiles FILES ${SOURCES})
+source_group(ResourceFiles FILES ${RESOURCES})
+source_group(ResourceFiles\\generated FILES ${CMAKE_CURRENT_BINARY_DIR}/qrc_SimianViewerMultExpComp_viewer_resources.cpp)
+source_group(WebFiles FILES ${WEB_FILES})
 
 qt_add_resources(RESOURCE_FILES ${RESOURCES})
 # -----------------------------------------------------------------------------
 # CMake Target
 # -----------------------------------------------------------------------------
 # Create dynamic library for the plugin
-add_library(${PROJECT_NAME} SHARED 
-    ${SOURCES} 
-    ${RESOURCES} 
-    ${RESOURCE_FILES} 
-    ${Data}
-    ${Web} 
-    ${Common}
+add_library(${PROJECT_NAME} SHARED
+    ${SOURCES}
+    ${RESOURCES}
+    ${RESOURCE_FILES}
+    ${WEB_FILES}
 )
 # -----------------------------------------------------------------------------
 # Target include directories
 # -----------------------------------------------------------------------------
 # Include ManiVault headers, including system data plugins
 target_include_directories(${PROJECT_NAME} PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src  # For SimianViewerPlugin.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/Common  # For Common headers
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/Data  # For Data headers
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
     "${ManiVault_INCLUDE_DIR}"
 )
 # -----------------------------------------------------------------------------
@@ -88,7 +83,6 @@ set_target_properties(${PROJECT_NAME}
     PROPERTIES
     FOLDER ViewPlugins
 )
-
 
 # Enable unity build
 if(MV_UNITY_BUILD)

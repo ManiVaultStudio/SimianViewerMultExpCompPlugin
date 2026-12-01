@@ -1,106 +1,58 @@
 #pragma once
 
 #include <ViewPlugin.h>
-#include "Dataset.h"
+
 #include "SimianViewerMultExpCompOptionsAction.h"
 #include "SimianViewerMultExpCompWidget.h"
-#include "widgets/DropWidget.h"
-#include <QBoxLayout>
-#include <QLabel>
-#include <QStackedWidget>
-#include <QList>
 
-using namespace mv::plugin;
-using namespace mv::util;
+#include <string>
 
-class Points;
-//class SimianViewerMultExpCompWidget;
-//class SimianViewerMultExpCompOptionsAction;
+namespace mv
+{
+class CoreInterface;
+class DatasetEvent;
+} // namespace mv
 
-// =============================================================================
-// View
-// =============================================================================
-
-/**
- * SimianViewerMultExpComp Plugin
- */
-class SimianViewerMultExpCompPlugin : public ViewPlugin
+/** View plugin that hosts the multi-species expression comparison chart. */
+class SimianViewerMultExpCompPlugin : public mv::plugin::ViewPlugin
 {
 	Q_OBJECT
 
 public:
-	SimianViewerMultExpCompPlugin(const PluginFactory* factory);
-	~SimianViewerMultExpCompPlugin(void) override;
+	explicit SimianViewerMultExpCompPlugin(const mv::plugin::PluginFactory* factory);
+	~SimianViewerMultExpCompPlugin() override;
 
 	void init() override;
-
 	void onDataEvent(mv::DatasetEvent* dataEvent);
-
 	mv::CoreInterface* getCore() { return _core; }
+	SimianViewerMultExpCompWidget& getBarChartWidget() { return _viewer; }
+	SimianViewerMultExpCompOptionsAction& getSimianViewerMultExpCompOptionsAction() { return _optionsAction; }
 
-	SimianViewerMultExpCompWidget& getBarChartWidget() { return _SimianViewerMultExpComp_viewer; }
-	SimianViewerMultExpCompOptionsAction& getSimianViewerMultExpCompOptionsAction() { return _SimianViewerMultExpCompOptionsAction; }
-
-public: // Serialization
-
-	/**
-	 * Load widget action from variant map
-	 * @param Variant map representation of the widget action
-	 */
+	/** Restore and save the plugin's action state. */
 	void fromVariantMap(const QVariantMap& variantMap) override;
-
-	/**
-	 * Save widget action to variant map
-	 * @return Variant map representation of the widget action
-	 */
 	QVariantMap toVariantMap() const override;
 
-protected slots:
-
-
 private:
+	void publishSelectionSpecies1(std::string clusterName);
+	void publishSelectionSpecies2(std::string clusterName);
+	void clusterSelection(std::string clusterName);
 
-	void publishSelectionSpecies1(std::string selectedIDs);
-	void publishSelectionSpecies2(std::string selectedIDs);
-	void clusterSelection(std::string selectedIDs);
-
-	SimianViewerMultExpCompWidget _SimianViewerMultExpComp_viewer;
-	SimianViewerMultExpCompOptionsAction _SimianViewerMultExpCompOptionsAction;
-	/** SimianViewerMultExpComp widget displaying cluster data */
-
-	mv::EventListener     _eventListener;
+	SimianViewerMultExpCompWidget _viewer;
+	SimianViewerMultExpCompOptionsAction _optionsAction;
 };
 
-// =============================================================================
-// Factory
-// =============================================================================
-
-class SimianViewerMultExpCompPluginFactory : public ViewPluginFactory
+/** Factory registered by ManiVault to create this view. */
+class SimianViewerMultExpCompPluginFactory : public mv::plugin::ViewPluginFactory
 {
+	Q_OBJECT
 	Q_INTERFACES(mv::plugin::ViewPluginFactory mv::plugin::PluginFactory)
-		Q_OBJECT
-		Q_PLUGIN_METADATA(IID   "nl.tudelft.SimianViewerMultExpCompPlugin"
-			FILE  "SimianViewerMultExpCompPlugin.json")
+	Q_PLUGIN_METADATA(IID "nl.tudelft.SimianViewerMultExpCompPlugin" FILE "SimianViewerMultExpCompPlugin.json")
 
 public:
-	SimianViewerMultExpCompPluginFactory(void);
-	~SimianViewerMultExpCompPluginFactory(void) override {}
+	SimianViewerMultExpCompPluginFactory();
+	~SimianViewerMultExpCompPluginFactory() override = default;
 
-	ViewPlugin* produce() override;
-
+	mv::plugin::ViewPlugin* produce() override;
 	mv::DataTypes supportedDataTypes() const override;
-
-	/**
-	 * Get plugin trigger actions given \p datasets
-	 * @param datasets Vector of input datasets
-	 * @return Vector of plugin trigger actions
-	 */
-	PluginTriggerActions getPluginTriggerActions(const mv::Datasets& datasets) const override;
-	//public: // Help
-	//
-	///**
-	// * Get whether the plugin has help information or not
-	// * @return Boolean determining whether the plugin has help information or not
-	// */
-	//	bool hasHelp() override;
+	mv::gui::PluginTriggerActions getPluginTriggerActions(const mv::Datasets& datasets) const override;
 };

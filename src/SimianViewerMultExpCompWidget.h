@@ -1,20 +1,14 @@
 #pragma once
 
-//#include "SelectionListener.h"
-#include "PointData/PointData.h"
 #include "widgets/WebWidget.h"
-#include <QMouseEvent>
-#include <QComboBox>
 #include <QList>
-#include <QVariant>
+#include <QString>
 
-class QWebEngineView;
-class QWebEnginePage;
-class QWebChannel;
-
+#include <string>
 
 class SimianViewerMultExpCompWidget;
 
+/** Receives WebChannel calls from JavaScript and forwards them to the view. */
 class SimianViewerMultExpCompCommunicationObject : public mv::gui::WebCommunicationObject
 {
 	Q_OBJECT
@@ -28,17 +22,17 @@ signals:
 	void qt_setSelectedCrossspeciescluster(QString data);
 	void qt_addAvailableData(QString name);
 	void qt_updateSelectionColor(QString data);
-	//void qt_setBarhighlight(QString clusterName);
-
 
 public slots:
 	void js_passSelectionSpecies1ToQt(QString data);
 	void js_passSelectionSpecies2ToQt(QString data);
 	void js_crossspeciesclusterSelection(QString data);
+
 private:
 	SimianViewerMultExpCompWidget* _parent;
 };
 
+/** Web-backed chart widget with a small queue for data sent before page load. */
 class SimianViewerMultExpCompWidget : public mv::gui::WebWidget
 {
 	Q_OBJECT
@@ -52,10 +46,6 @@ public:
 	void setSpecies2(QString species2);
 	void setSelectedCrossspeciescluster(QString visDataContent);
 	void updateSelectionColor(QString visColorContent);
-	//void setBarhighlight(QString clusterName);
-
-protected:
-
 
 signals:
 	void widgetInitialized();
@@ -63,9 +53,7 @@ signals:
 	void passSelectionSpecies2ToQt(std::string selectedIDs);
 	void crossspeciesclusterSelection(std::string selectedIDs);
 
-
 public:
-
 	void js_passSelectionSpecies1ToQt(std::string selectedIDs);
 	void js_passSelectionSpecies2ToQt(std::string selectedIDs);
 	void js_crossspeciesclusterSelection(std::string selectedIDs);
@@ -76,9 +64,8 @@ private slots:
 private:
 	SimianViewerMultExpCompCommunicationObject* _communicationObject;
 
-
-	/** Whether the web view has loaded and web-functions are ready to be called. */
+	/** Whether the web view has loaded and JavaScript functions are ready. */
 	bool loaded;
-	/** Temporary storage for added data options until webview is loaded */
+	/** Data options queued until the web view finishes loading. */
 	QList<QString> dataOptionBuffer;
 };
